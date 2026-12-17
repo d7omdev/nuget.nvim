@@ -39,7 +39,11 @@ end
 --- @param sln_path string Absolute path to the .sln file
 --- @return string[] List of absolute .csproj paths
 parse_sln                              = function(sln_path)
-    local sln_dir  = vim.fn.fnamemodify(sln_path, ":h")
+    local sln_dir        = vim.fn.fnamemodify(sln_path, ":h")
+    local sln_dir_prefix = sln_dir .. "/"
+    if sln_dir == "." then
+        sln_dir_prefix = ""
+    end
     local lines    = vim.fn.readfile(sln_path)
     local projects = {}
 
@@ -47,7 +51,7 @@ parse_sln                              = function(sln_path)
         local rel_path = line:match('"([^"]+%.csproj)"')
         if rel_path then
             rel_path = rel_path:gsub("\\", "/")
-            table.insert(projects, sln_dir .. "/" .. rel_path)
+            table.insert(projects, sln_dir_prefix .. rel_path)
         end
     end
 
@@ -60,7 +64,7 @@ end
 ---@param callback fun(packages: dotnet_packages): nil called once with the retrieved packages
 M.get_installed_packages               = function(target, opts, callback)
     local ext = vim.fn.fnamemodify(target, ":e")
-    if ext == "sln" then
+    if (ext == "sln" or ext == "slnx") then
         M.get_installed_packages_sln(target, opts, callback)
     else
         M.get_installed_packages_csproj(target, opts, callback)
@@ -512,13 +516,13 @@ M.build_project_map = function(opts)
     if 1 ~= vim.fn.executable "fd" then
         fd = "fdfind"
     end
-    local lines = vim.fn.systemlist(fd .. " --type f --color never -e csproj -e sln --exclude .git -L", cwd)
+    local lines = vim.fn.systemlist(fd .. " --type f --color never -e csproj -e sln -e slnx --exclude .git -L", cwd)
 
     local sln_files = {}
     local csproj_files = {}
     for _, line in ipairs(lines) do
         if line ~= "" then
-            if line:match("%.sln$") then
+            if line:match("%.slnx?$") then
                 table.insert(sln_files, line)
             else
                 table.insert(csproj_files, line)
@@ -534,7 +538,6 @@ M.build_project_map = function(opts)
         local csproj_paths
 
         if _opts.method == "dotnet" then
-            vim.notify('foo')
             local sln_lines = vim.fn.systemlist(opts.dotnet_bin ..
                 " sln " .. vim.fn.shellescape(cwd .. "/" .. sln) .. " list")
             csproj_paths = {}

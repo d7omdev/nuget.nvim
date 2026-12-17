@@ -10,7 +10,7 @@ return function(opts)
     }, opts or {})
 
     pickers.projects(opts, function(result)
-        if result.filetype == "sln" then
+        if (result.filetype == "sln" or result.filetype == "slnx") then
             pickers.sln.upgrades(result.path, result.installed, opts)
         else
             pickers.csproj.upgrades(result.path, result.installed, opts)

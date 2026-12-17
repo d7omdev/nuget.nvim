@@ -20,10 +20,13 @@ return function(opts, callback)
     local get_command = function()
         if opts.filter == "sln" then
             return { "fd", "--type", "f", "--color", "never", "-e", "sln", "--exclude", ".git", "-L" }
+        elseif opts.filter == "slnx" then
+            return { "fd", "--type", "f", "--color", "never", "-e", "slnx", "--exclude", ".git", "-L" }
         elseif opts.filter == "csproj" then
             return { "fd", "--type", "f", "--color", "never", "-e", "csproj", "--exclude", ".git", "-L" }
         end
-        return { "fd", "--type", "f", "--color", "never", "-e", "csproj", "-e", "sln", "--exclude", ".git", "-L" }
+        return { "fd", "--type", "f", "--color", "never", "-e", "csproj", "-e", "sln", "-e", "slnx", "--exclude", ".git",
+            "-L" }
     end
     opts.find_command = opts.find_command or get_command()
 
@@ -47,7 +50,8 @@ return function(opts, callback)
                 __path   = path,
                 path     = line,
                 filetype = filetype,
-                hl       = filetype == "sln" and "TelescopeResultsConstant" or "TelescopeResultsNormal",
+                hl       = (filetype == "sln" or filetype == "slnx") and "TelescopeResultsConstant" or
+                    "TelescopeResultsNormal",
             }
             entry.display  = function(et)
                 return displayer({
