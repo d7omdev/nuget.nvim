@@ -8,7 +8,7 @@ local dotnet          = require("nuget.dotnet")
 
 ---@class (exact) projects_opts
 ---@field find_command string override fd command
----@field filter "csproj" | "sln" | nil filter the types of files that show up in the picker. `nil` = sln and csproj
+---@field filter "csproj" | "sln" | "slnx" | nil filter the types of files that show up in the picker. `nil` = sln, slnx and csproj
 ---@field dotnet dotnet_opts additional settings to pass to `nuget.dotnet` commands
 
 --- Open a project/solution file picker.

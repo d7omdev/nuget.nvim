@@ -9,8 +9,8 @@ local nuget_pickers = require("nuget.pickers.nuget")
 
 local M             = {}
 
----Launch picker to upgrade all packages in a given .sln
----@param sln_path string path to .sln file
+---Launch picker to upgrade all packages in a given .sln or .slnx
+---@param sln_path string path to .sln or .slnx file
 ---@param installed dotnet_packages already installed packages
 ---@param opts { dotnet: dotnet_opts }
 M.upgrades          = function(sln_path, installed, opts)
