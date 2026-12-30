@@ -33,13 +33,17 @@ end
 
 ---@alias dotnet_versions { [string]: dotnet_version }
 
----@alias dotnet_map { [string]: { sln: string? }}
+---@alias dotnet_map { [string]: { sln: string? }} csproj path to its parent .sln or .slnx, if any
 
---- Parses a .sln file and returns a list of absolute .csproj paths
---- @param sln_path string Absolute path to the .sln file
---- @return string[] List of absolute .csproj paths
+--- Parses a .sln or .slnx file and returns the .csproj paths it references, prefixed with the solution's directory
+--- @param sln_path string Path to the .sln or .slnx file
+--- @return string[] List of .csproj paths, relative if `sln_path` is relative
 parse_sln                              = function(sln_path)
-    local sln_dir  = vim.fn.fnamemodify(sln_path, ":h")
+    local sln_dir        = vim.fn.fnamemodify(sln_path, ":h")
+    local sln_dir_prefix = sln_dir .. "/"
+    if sln_dir == "." then
+        sln_dir_prefix = ""
+    end
     local lines    = vim.fn.readfile(sln_path)
     local projects = {}
 
@@ -47,7 +51,7 @@ parse_sln                              = function(sln_path)
         local rel_path = line:match('"([^"]+%.csproj)"')
         if rel_path then
             rel_path = rel_path:gsub("\\", "/")
-            table.insert(projects, sln_dir .. "/" .. rel_path)
+            table.insert(projects, sln_dir_prefix .. rel_path)
         end
     end
 
@@ -55,12 +59,12 @@ parse_sln                              = function(sln_path)
 end
 
 -- Retrieve all the packages used by the given target
----@param target string .sln or .csproj file to retrieve packages from. .sln means get packages from all related csprojs.
+---@param target string .sln, .slnx or .csproj file to retrieve packages from. A solution means get packages from all related csprojs.
 ---@param opts dotnet_opts
 ---@param callback fun(packages: dotnet_packages): nil called once with the retrieved packages
 M.get_installed_packages               = function(target, opts, callback)
     local ext = vim.fn.fnamemodify(target, ":e")
-    if ext == "sln" then
+    if (ext == "sln" or ext == "slnx") then
         M.get_installed_packages_sln(target, opts, callback)
     else
         M.get_installed_packages_csproj(target, opts, callback)
@@ -68,7 +72,7 @@ M.get_installed_packages               = function(target, opts, callback)
 end
 
 -- Retrieve all the packages used by the given target solution
----@param target string .sln file to retrieve packages from (via all child csprojs)
+---@param target string .sln or .slnx file to retrieve packages from (via all child csprojs)
 ---@param opts dotnet_opts
 ---@param callback fun(packages: { [string]:  dotnet_package } ): nil called once with the retrieved packages
 M.get_installed_packages_sln           = function(target, opts, callback)
@@ -80,7 +84,7 @@ M.get_installed_packages_sln           = function(target, opts, callback)
 end
 
 -- Retrieve all the packages used by the given target solution by parsing the files
----@param target string .sln file to retrieve packages from (via all child csprojs)
+---@param target string .sln or .slnx file to retrieve packages from (via all child csprojs)
 ---@param opts dotnet_opts
 ---@param callback fun(packages: { [string]:  dotnet_package } ): nil called once with the retrieved packages
 M.get_installed_packages_parse_sln     = function(target, opts, callback)
@@ -190,7 +194,7 @@ end
 
 
 -- Retrieve all the packages used by the given target using `dotnet list`
----@param targets string[] .sln or .csproj files to retrieve packages from. .sln means get packages from all related csprojs.
+---@param targets string[] .sln, .slnx or .csproj files to retrieve packages from. A solution means get packages from all related csprojs.
 ---@param opts dotnet_opts
 ---@param callback fun(packages: dotnet_packages): nil called once with the retrieved packages
 M.get_installed_packages_dotnet_multi = function(targets, opts, callback)
@@ -234,7 +238,7 @@ M.get_installed_packages_dotnet_multi = function(targets, opts, callback)
 end
 
 -- Retrieve all the packages used by the given target using `dotnet list`
----@param target string .sln or .csproj file to retrieve packages from. .sln means get packages from all related csprojs.
+---@param target string .sln, .slnx or .csproj file to retrieve packages from. A solution means get packages from all related csprojs.
 ---@param opts dotnet_opts
 ---@param callback fun(packages: dotnet_packages): nil called once with the retrieved packages
 M.get_installed_packages_dotnet       = function(target, opts, callback)
@@ -512,13 +516,13 @@ M.build_project_map = function(opts)
     if 1 ~= vim.fn.executable "fd" then
         fd = "fdfind"
     end
-    local lines = vim.fn.systemlist(fd .. " --type f --color never -e csproj -e sln --exclude .git -L", cwd)
+    local lines = vim.fn.systemlist(fd .. " --type f --color never -e csproj -e sln -e slnx --exclude .git -L", cwd)
 
     local sln_files = {}
     local csproj_files = {}
     for _, line in ipairs(lines) do
         if line ~= "" then
-            if line:match("%.sln$") then
+            if line:match("%.slnx?$") then
                 table.insert(sln_files, line)
             else
                 table.insert(csproj_files, line)
@@ -534,7 +538,6 @@ M.build_project_map = function(opts)
         local csproj_paths
 
         if _opts.method == "dotnet" then
-            vim.notify('foo')
             local sln_lines = vim.fn.systemlist(opts.dotnet_bin ..
                 " sln " .. vim.fn.shellescape(cwd .. "/" .. sln) .. " list")
             csproj_paths = {}

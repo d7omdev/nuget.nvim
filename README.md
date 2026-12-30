@@ -3,7 +3,7 @@
 ![](README-img/search.png)
 This Neovim plugin allows you to manage NuGet packages within your .NET projects using Telescope for an interactive interface. It provides two main commands: `NuGetInstall` and `NuGetRemove`.
 
-- `NuGetInstall`: Opens a 3-stage picker to select a target `.sln` or `.csproj`, search for a NuGet package to install, pick the desired version, and install it.
+- `NuGetInstall`: Opens a 3-stage picker to select a target `.sln`, `.slnx` or `.csproj`, search for a NuGet package to install, pick the desired version, and install it.
   - If a solution is picked, the second picker will only show packages installed in at least one project. Installed packages will be applied to all projects that already had that package, thus upgrading and/or consolidating installs.
   - If a project is picked, the second picker will use `dotnet packages search` to search for the package, and only install it on the selected project.
 - `NuGetRemove`: Select a `.csproj` and remove packages from the installed packages in the .NET project.
@@ -87,7 +87,7 @@ This will override the default keymaps with the ones you provide.
 
 ### Project File Parsing
 
-By default, the plugin will parse `.sln` and `.csproj` files with regular expressions. This is fast but error-prone. You can change the strategy to use `dotnet list`, which is more robust but slower.
+By default, the plugin will parse `.sln`, `.slnx` and `.csproj` files with regular expressions. This is fast but error-prone. You can change the strategy to use `dotnet list`, which is more robust but slower.
 
 ```lua
 require("nuget").setup({
@@ -97,6 +97,8 @@ require("nuget").setup({
     }
 })
 ```
+
+`method = "dotnet"` requires .NET SDK 9.0.201 or later for `.slnx` files.
 
 ### Picker Options
 
